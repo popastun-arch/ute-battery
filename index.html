@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en-AU"><head><meta charset="utf-8">
+<title>Ute battery</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffd21a">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1f1e);--ink:light-dark(#191b1a,#f1f2ee);--soft:light-dark(#5a5f5c,#aeb4b0);--line:light-dark(#dcdfdc,#3b403d);--hi:light-dark(#ffd21a,#f0c313);--on:#191b1a;--blue:light-dark(#1457d9,#7fabff);--red:light-dark(#c4251a,#ff8b7d);--fill:light-dark(#f2f4f1,#292c2a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h2{font-size:24px;line-height:1.15;font-weight:600}
+.in{max-width:1100px;margin:auto;padding:0 16px}
+button,.btn{font:600 16px Barlow,system-ui,sans-serif;min-height:44px;padding:8px 18px;border:0;border-radius:6px;background:var(--ink);color:var(--bg);cursor:pointer}
+button.alt{background:var(--fill);color:var(--ink)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input,select{font:16px Barlow,system-ui,sans-serif;min-height:44px;width:100%;padding:6px 10px;border:1px solid var(--soft);border-radius:6px;background:var(--bg);color:var(--ink)}
+section{padding:32px 0;border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* top */
+header{background:var(--hi);color:var(--on);padding:14px 0 24px}
+header button{background:var(--on);color:#fff}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.bar h1{font-size:20px;font-weight:600}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:16px;align-items:end;margin-top:18px}
+.volt{font-size:clamp(54px,18vw,168px);line-height:.88;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.volt small{font-size:.32em;letter-spacing:0;margin-left:.08em}
+#state{font-size:21px;font-weight:600;line-height:1.25;margin-top:12px}
+#sub{margin-top:2px}
+.cell{height:124px;border:5px solid var(--on);border-radius:10px;position:relative;margin-top:14px;display:flex;align-items:flex-end;padding:5px}
+.cell::before,.cell::after{content:"";position:absolute;top:-17px;width:24px;height:12px;background:var(--on);border-radius:3px 3px 0 0}
+.cell::before{left:8px}.cell::after{right:8px}
+#lvl{width:100%;background:var(--on);border-radius:3px;transition:height .6s;min-height:3px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.figs b{display:block;font-size:26px;line-height:1.1;font-weight:600}.figs span{font-size:14px}
+#msg{background:var(--on);color:#fff;padding:12px 0}#msg[hidden]{display:none}
+#msg progress{width:100%;height:8px;accent-color:#ffd21a;margin-top:6px}#msg progress[hidden]{display:none}
+/* chart */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}.tabs button{background:var(--fill);color:var(--ink);padding:8px 13px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.plot{position:relative;touch-action:pan-y}.plot svg{display:block;width:100%;height:240px;overflow:visible}.plot.sm svg{height:130px}
+.plot text{fill:var(--soft);font:13px Barlow,system-ui,sans-serif}
+.tip{position:absolute;top:0;background:var(--ink);color:var(--bg);padding:4px 9px;border-radius:5px;font-size:14px;pointer-events:none;white-space:nowrap}
+.cap{color:var(--soft);font-size:15px;margin-top:4px}h3{font-size:17px;font-weight:600;margin:22px 0 4px}
+/* days */
+.day{display:grid;grid-template-columns:64px minmax(0,1fr) 88px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.rng{position:relative;height:36px}.rng i{position:absolute;top:22px;height:10px;border-radius:4px;background:var(--blue);min-width:4px}
+.rng i.low{background:var(--red)}.rng span{position:absolute;top:0;font-size:14px;left:0;font-variant-numeric:tabular-nums}.day em{font-style:normal;text-align:right;font-size:15px;line-height:1.2}
+.two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:16px}
+label{font-size:15px;display:block}label input,label select{margin-top:4px}
+.curve{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}
+summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}pre{background:var(--fill);padding:12px;border-radius:6px;font-size:13px;overflow:auto;max-height:260px;white-space:pre-wrap;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+</style></head><body>
+<header><div class="in">
+ <div class="bar"><h1>Ute battery</h1><button id="go">Connect</button></div>
+ <div class="hero"><div><div class="volt"><span id="v">–</span><small>V</small></div></div><div class="cell" aria-hidden="true"><div id="lvl" style="height:0"></div></div></div>
+ <p id="state">Not connected</p><p id="sub"></p>
+ <div class="figs"><div><b id="soc">–</b><span id="socl">charge, estimated</span></div><div><b id="temp">–</b><span>at the monitor</span></div><div><b id="left">–</b><span id="leftl">left at your usual draw</span></div></div>
+</div></header>
+<div id="msg" role="status" hidden><div class="in"><span id="msgt"></span><progress id="prog" hidden></progress></div></div>
+<main class="in">
+<section style="border:0"><h2 id="find">Voltage</h2><p class="cap" id="findc"></p>
+ <div class="tabs" id="tabs"></div>
+ <div class="plot" id="p1"></div>
+ <h3>Temperature, °C</h3><div class="plot sm" id="p2"></div></section>
+<section><h2>Day by day</h2><p class="cap">Lowest to highest voltage, and hours on charge. Red means it went below your warning level.</p><div id="days"></div></section>
+<section><h2>Your setup</h2>
+ <div class="two">
+ <label>Battery type<select id="chem"><option value="li">Lithium</option><option value="agm">AGM</option></select></label>
+ <label>Size, Ah<input id="ah" type="number" inputmode="decimal" min="1"></label>
+ <label>Average draw, amps<input id="amps" type="number" inputmode="decimal" min="0" step="0.1"></label>
+ <label>Stop at, % left<input id="floor" type="number" inputmode="numeric" min="0" max="90"></label>
+ <label>Warn below, volts<input id="low" type="number" inputmode="decimal" step="0.05"></label>
+ <label>On charge above, volts<input id="chg" type="number" inputmode="decimal" step="0.05"></label></div>
+ <p class="cap">The BM6 can't measure amps. Read the average draw off the BatBlock's own screen and enter it here.</p>
+ <details><summary>Voltage to charge table</summary><p class="cap">Resting voltage at each level. Adjust to match your battery's data sheet.</p><div class="two curve" id="curve"></div></details>
+ <div class="row"><button class="alt" id="csv">Save history as CSV</button><button class="alt" id="full">Re-read full history</button><button class="alt" id="wipe">Clear saved history</button></div>
+</section>
+<section><details id="diag"><summary>Connection help and raw data</summary>
+ <p>Close the BM6 app first: the monitor talks to one phone at a time. On Android, open this page in Chrome with Bluetooth and location on. iPhone Safari can't use Bluetooth; the Bluefy browser may work.</p>
+ <div class="row"><button class="alt" id="any">Pick from all Bluetooth devices</button><button class="alt" id="copy">Copy raw data</button></div>
+ <p class="cap" id="fw"></p><pre id="log">Nothing received yet.</pre></details></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i), MIN=60000, STEP=2*MIN, DAY=864e5;
+/* ---------- AES-128, one block at a time, fixed BM6 key ---------- */
+const S=[],SI=[],xt=a=>(a<<1^(a&128?0x11b:0))&255,mul=(a,b)=>{let r=0;for(;b;b>>=1,a=xt(a))if(b&1)r^=a;return r};
+{let p=1,q=1;do{p^=xt(p);q^=q<<1;q^=q<<2;q^=q<<4;q&=255;if(q&128)q^=9;const r=n=>(q<<n|q>>8-n)&255;S[p]=q^r(1)^r(2)^r(3)^r(4)^99}while(p!==1);S[0]=99;S.forEach((v,i)=>SI[v]=i)}
+const KEY=[108,101,97,103,101,110,100,255,254,48,49,48,48,48,48,57],W=[...KEY];
+for(let i=16,rc=1;i<176;i+=4){let t=W.slice(i-4,i);if(i%16===0){t=[S[t[1]]^rc,S[t[2]],S[t[3]],S[t[0]]];rc=xt(rc)}for(let j=0;j<4;j++)W[i+j]=W[i+j-16]^t[j]}
+const M=[9,11,13,14].reduce((o,k)=>(o[k]=Array.from({length:256},(_,i)=>mul(i,k)),o),{});
+function enc(b){let s=Array.from({length:16},(_,i)=>(b[i]||0)^W[i]);for(let r=1;r<11;r++){let t=s.map((_,i)=>S[s[(i+4*(i%4))%16]]);if(r<10)t=t.map((_,i)=>{const c=i&12,k=i&3,g=n=>t[c+(k+n)%4];return xt(g(0))^xt(g(1))^g(1)^g(2)^g(3)});s=t.map((x,i)=>x^W[r*16+i])}return Uint8Array.from(s)}
+function dec(b){let s=Array.from(b,(x,i)=>x^W[160+i]);for(let r=9;r>=0;r--){const t=s.map((_,i)=>SI[s[(i-4*(i%4)+16)%16]]^W[r*16+i]);s=r?t.map((_,i)=>{const c=i&12,k=i&3,g=n=>t[c+(k+n)%4];return M[14][g(0)]^M[11][g(1)]^M[13][g(2)]^M[9][g(3)]}):t}return Uint8Array.from(s)}
+const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
+
+/* ---------- settings and saved history ---------- */
+const CURVE={li:[13.5,13.35,13.3,13.2,13.15,13.1,13.05,13,12.9,12.5,11],agm:[12.85,12.75,12.6,12.5,12.35,12.2,12.1,11.95,11.8,11.65,11.5]};
+const DEF={li:{low:12.8,chg:13.55,floor:10},agm:{low:12.1,chg:13.1,floor:50}};
+let cfg={chem:'li',ah:120,amps:2,...DEF.li,curve:[...CURVE.li],dev:null};
+try{Object.assign(cfg,JSON.parse(localStorage.ute||'{}'))}catch{}
+const save=()=>{try{localStorage.ute=JSON.stringify(cfg)}catch{}};
+const idb=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open('ute',1);o.onupgradeneeded=()=>o.result.createObjectStore('h');o.onerror=()=>no(o.error);o.onsuccess=()=>{const t=o.result.transaction('h',mode),r=fn(t.objectStore('h'));t.oncomplete=()=>{ok(r.result);o.result.close()};t.onerror=()=>no(t.error)}});
+/* a row is [time, volts, monitor %, °C]; oldest first */
+let rows=[],live=[],now=null,sample=false,range='1';
+function makeSample(){const o=[],end=Date.now();let c=.8;for(let t=end-14*DAY;t<=end;t+=STEP){const d=new Date(t),h=d.getHours()+d.getMinutes()/60,sun=Math.max(0,Math.sin((h-6.5)/11*Math.PI))*(h>6.5&&h<17.5?1:0)*(.55+.45*Math.sin(d.getDate()*2.3)),drive=[1,3,5].includes(d.getDay())&&(h>7&&h<8.2||h>15.5&&h<16.7),fr=Math.sin(t/8e5)>.1,i=sun*9+(drive?25:0)-(fr?3.6:.3);c=Math.min(1,Math.max(.05,c+i/30/120));const x=(1-c)*10,k=Math.floor(x),a=CURVE.li,r=a[k]+((a[k+1]??a[k])-a[k])*(x-k);o.push([t,Math.round((i>1?Math.min(14.3,r+.18+i*.022+(c>.97?.4:0)):r+i*.012)*100)/100,Math.round(c*100),Math.round(26+7*Math.sin((h-9)/24*2*Math.PI))])}return o}
+
+/* ---------- Bluetooth ---------- */
+let ch=null,wr=null,dev=null,buf=[],hist=null,wait={},busy=false,logs=[];
+const note=(d,b)=>{logs.push(d+' '+(typeof b==='string'?b:hex(b)));if(logs.length>120)logs.shift();if($('diag').open)$('log').textContent=logs.join('\n')};
+const say=(t,p)=>{$('msg').hidden=!t;$('msgt').textContent=t||'';$('prog').hidden=p===undefined;if(p!==undefined){if(p===null)$('prog').removeAttribute('value');else $('prog').value=p}};
+async function send(...b){const c=[0xd1,0x55,...b];note('>',Uint8Array.from(c));const e=enc(c);return wr.properties?.write||!wr.writeValueWithoutResponse?wr.writeValueWithResponse(e):wr.writeValueWithoutResponse(e)}
+const reply=(op,ms)=>new Promise((ok,no)=>{const t=setTimeout(()=>{delete wait[op];no(Error('no reply'))},ms);wait[op]=x=>{clearTimeout(t);delete wait[op];ok(x)}});
+function onData(e){const v=e.target.value;buf.push(...new Uint8Array(v.buffer,v.byteOffset,v.byteLength));while(buf.length>=16)block(dec(buf.splice(0,16)))}
+function block(p){
+ if(p[0]===0xd1&&p[1]===0x55){const op=p[2];if(op!==7||p[3]===255||logs.length<40)note('<',p);
+  if(op===7&&p[3]!==255){const t=Date.now();now={t,v:((p[7]&15)<<8|p[8])/100,soc:p[6],st:p[5],c:p[3]===1?-p[4]:p[4]};live.push([t,now.v,now.soc,now.c]);if(live.length>3600)live.shift();paintNow();if(range==='live')paintCharts()}
+  wait[op]?.(p);return}
+ if(!hist){note('?',p);return}
+ hist.b.push(...p);hist.beat();
+ for(;hist.at+6<=hist.b.length;hist.at+=4){const b=hist.b,a=hist.at;if(b[a]===255&&b[a+1]===254&&b[a+2]===254){const n=Math.max(0,Math.floor(((b[a+4]<<8|b[a+5])-9)/4));note('<','history page: '+n+' records');hist.end(n,b.slice(0,a));return}}
+}
+/* records [from,to), newest first. The monitor says at the end how many are real. */
+function page(from,to){return new Promise((ok,no)=>{let t;const fin=(f,x)=>{clearTimeout(t);hist=null;f(x)};
+ hist={b:[],at:0,beat(){clearTimeout(t);t=setTimeout(()=>fin(no,Error('history stopped part way')),8000)},end(n,b){b.length>=n*4?fin(ok,Array.from({length:n},(_,i)=>b.slice(i*4,i*4+4))):fin(no,Error('history page incomplete'))}};
+ hist.beat();send(5,from>>16&255,from>>8&255,from&255,to>>16&255,to>>8&255,to&255).catch(e=>fin(no,e))})}
+async function tryPage(a,b){for(let n=0;;n++){try{const r=await page(a,b);if(r.length||n)return r}catch(e){if(n>1||!dev?.gatt.connected)throw e}await new Promise(r=>setTimeout(r,400))}}
+async function sync(all){
+ const last=!all&&rows.length&&!sample?rows[rows.length-1][0]:0,t0=Date.now(),want=last?Math.min(65000,Math.ceil((t0-last)/STEP)+15):65000,P=4000,raw=[],same=(a,b)=>a&&b&&a.every((x,i)=>x===b[i]);
+ say('Reading stored history…',last?null:0);
+ while(raw.length<want){const from=raw.length?raw.length-1:0,to=Math.min(want,from+P),r=await tryPage(from,to);
+  if(!r.length)break;let cut=0;
+  if(raw.length){const z=raw[raw.length-1];cut=same(r[0],z)?1:same(r[1],z)?2:1}
+  const more=r.length===to-from;raw.push(...r.slice(cut));say(`Reading stored history: ${raw.length.toLocaleString()} readings, ${(raw.length/720).toFixed(0)} days`,last?null:Math.min(1,raw.length/51200));
+  if(!more)break}
+ const out=[];let k=0;for(let i=0;i<raw.length;i++){const [a,b,c,d]=raw[i],v=(a<<4|b>>4)/100,soc=(b&15)<<4|c>>4;let deg=(c&15)<<4|d>>4;if(d&8)deg=-deg;
+  if(v>=5)out.push([t0-k*STEP,v,soc,deg]);k++;
+  if((d&7)===4&&raw[i+1]&&(raw[i+1][0]<<4|raw[i+1][1]>>4)<500)i++} /* trip counters after a "stop", not a reading */
+ out.reverse();if(!out.length)return 0;
+ rows=(sample?[]:rows.filter(r=>r[0]<out[0][0]-MIN)).concat(out);sample=false;
+ try{await idb('readwrite',s=>s.put(rows,cfg.dev))}catch{say('History is showing, but this browser would not save it.')}
+ return out.length}
+async function connect(any){
+ if(busy)return;
+ if(!navigator.bluetooth){$('diag').open=true;say(window.isSecureContext?'This browser can\'t use Bluetooth. Open the page in Chrome on Android.':'Bluetooth only works when this page is opened from an https:// address.');return}
+ busy=true;paintNow();
+ try{
+  dev=await navigator.bluetooth.requestDevice(any?{acceptAllDevices:true,optionalServices:[0xfff0]}:{filters:[{namePrefix:'BM6'},{name:'Battery Guard'},{services:[0xfff0]}],optionalServices:[0xfff0]});
+  dev.addEventListener('gattserverdisconnected',lost);await open()
+ }catch(e){fail(e)}
+ busy=false;paintNow()}
+async function open(){
+ say('Connecting…',null);buf=[];hist=null;
+ let g;for(let n=0;;n++)try{g=await dev.gatt.connect();break}catch(e){if(n>1)throw e;await new Promise(r=>setTimeout(r,800))}
+ const s=await g.getPrimaryService(0xfff0);wr=await s.getCharacteristic(0xfff3);ch=await s.getCharacteristic(0xfff4);
+ ch.addEventListener('characteristicvaluechanged',onData);await ch.startNotifications();
+ if(cfg.dev!==dev.id){cfg.dev=dev.id;save();await load()}
+ try{const r=reply(1,4000);r.catch(()=>{});await send(1);const p=await r;$('fw').textContent=`Monitor firmware ${p[3]}.${p[4]}`}catch{}
+ const first=reply(7,8000);first.catch(()=>{});await send(7);await first.catch(()=>{throw Error('Connected, but the monitor sent no readings.')});
+ try{const n=await sync();say(n?'':'No stored history on the monitor yet.')}catch(e){note('!',String(e.message));say('Live readings are working, but the history read failed: '+e.message+'. Try “Re-read full history”.')}
+ if(dev.gatt.connected)await send(7);paint()}
+function lost(){ch=null;hist=null;note('!','disconnected');say('Lost the monitor. Move closer and tap Connect.');paintNow()}
+function fail(e){note('!',e.name+': '+e.message);
+ say(e.name==='NotFoundError'?'No monitor picked. If it wasn\'t listed, close the BM6 app and try again within a few metres.':e.name==='SecurityError'?'Bluetooth is blocked in this preview. Open the page from its own https:// address in Chrome.':'Could not connect: '+e.message);
+ try{dev?.gatt.connected&&dev.gatt.disconnect()}catch{}}
+
+/* ---------- working things out ---------- */
+function toSoc(v){const c=cfg.curve;if(v>=c[0])return 100;for(let i=1;i<11;i++)if(v>=c[i])return 100-10*i+10*(v-c[i])/((c[i-1]-c[i])||1);return 0}
+const up=()=>!!dev?.gatt?.connected&&!!ch;
+const dur=h=>h>=48?(h/24).toFixed(1)+' days':h>=1?Math.round(h)+' h':Math.round(h*60)+' min';
+const clock=t=>new Date(t).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}),date=t=>new Date(t).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
+function paintNow(){
+ const on=up(),L=rows[rows.length-1],r=on&&now?now:L&&{t:L[0],v:L[1],soc:L[2],c:L[3]};
+ $('go').textContent=busy?'Working…':on?'Disconnect':'Connect';$('go').disabled=busy&&!on;
+ if(!r){$('v').textContent=$('soc').textContent=$('temp').textContent=$('left').textContent='–';$('lvl').style.height=0;$('state').textContent='Not connected';$('sub').textContent='';return}
+ const ln=live.filter(x=>x[0]>r.t-10*MIN),near=(ln.length>120?ln:rows.filter(x=>x[0]>r.t-20*MIN).concat(ln)).map(x=>x[1]).sort((a,b)=>a-b),med=near.length?near[near.length>>1]:r.v;
+ const chg=r.v>=cfg.chg,low=r.v<cfg.low,s=Math.round(toSoc(chg?r.v:med));
+ $('v').textContent=r.v.toFixed(2);$('temp').textContent=r.c+' °C';
+ $('soc').textContent=chg?'On charge':'~'+s+'%';$('socl').textContent=chg?'% shows once it rests':'charge, estimated';$('lvl').style.height=s+'%';
+ const h=cfg.amps>0?cfg.ah*Math.max(0,s-cfg.floor)/100/cfg.amps:0;$('left').textContent=chg||!cfg.amps?'–':dur(h);$('leftl').textContent=`left at ${cfg.amps} A, to ${cfg.floor}%`;
+ $('state').textContent=low?`Low: below your ${cfg.low} V warning`:chg?'Charging':'Running on battery';
+ $('sub').textContent=sample?'Sample data. Connect to see your battery.':on?`Live from the monitor, which says ${r.soc}%`:`Last reading ${date(r.t)}, ${clock(r.t)}`;
+ if(low&&on&&!paintNow.w){navigator.vibrate?.([300,150,300]);paintNow.w=1}if(!low)paintNow.w=0}
+const TABS=[['live','Live'],['1','24 h'],['3','3 days'],['7','7 days'],['30','30 days'],['all','All']];
+$('tabs').innerHTML=TABS.map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('');
+$('tabs').onclick=e=>{const k=e.target.dataset.k;if(k){range=k;paintCharts()}};
+function view(){if(range==='live')return live.filter(r=>r[0]>Date.now()-10*MIN);if(range==='all'||!rows.length)return rows;const a=rows[rows.length-1][0]-range*DAY;return rows.filter(r=>r[0]>=a)}
+function plot(el,d,col,mark){
+ const w=el.clientWidth,H=col===1?240:130,l=40,b=24,top=8;if(!w)return;
+ if(d.length<2){el.innerHTML=`<p class="cap">${range==='live'?'Connect to watch the voltage second by second.':'No readings for this period.'}</p>`;return}
+ const t0=d[0][0],t1=d[d.length-1][0],span=t1-t0||1;let lo=Infinity,hi=-Infinity;for(const r of d){lo=Math.min(lo,r[col]);hi=Math.max(hi,r[col])}
+ const pad=Math.max((hi-lo)*.1,col===1?.03:1);lo-=pad;hi+=pad;const X=t=>l+(t-t0)/span*(w-l-6),Y=v=>top+(hi-v)/(hi-lo)*(H-top-b);
+ const st=[.02,.05,.1,.2,.5,1,2,5,10,20].find(s=>(hi-lo)/s<=(col===1?6:4))||50;let g='';
+ for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)g+=`<line x1="${l}" x2="${w}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end">${v.toFixed(col===1?(st<.1?2:1):0)}</text>`;
+ const n=w<500?3:6;for(let i=0;i<=n;i++){const t=t0+span*i/n;g+=`<text x="${X(t)}" y="${H-4}" text-anchor="${i?i===n?'end':'middle':'start'}">${span<2*DAY?clock(t):new Date(t).toLocaleDateString('en-AU',{day:'numeric',month:'short'})}</text>`}
+ const B=new Map;for(const r of d){const k=Math.floor((X(r[0])-l)/2),q=B.get(k);if(q){q[0]=Math.min(q[0],r[col]);q[1]=Math.max(q[1],r[col]);q[2]+=r[col];q[3]++;q[4]=r[0]}else B.set(k,[r[col],r[col],r[col],1,r[0]])}
+ const gap=Math.max(range==='live'?1e4:5*STEP,span/(w/2)*4),segs=[];let pt=0;for(const [k,q] of B){if(q[4]-pt>gap)segs.push([]);pt=q[4];segs[segs.length-1].push([l+k*2+1,q])}
+ for(const s of segs){g+=`<path fill="var(--blue)" opacity=".22" d="M${s.map(([x,q])=>x+' '+Y(q[1])).join('L')}L${[...s].reverse().map(([x,q])=>x+' '+Y(q[0])).join('L')}Z"/><path fill="none" stroke="var(--blue)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M${s.map(([x,q])=>x+' '+Y(q[2]/q[3])).join('L')}${s.length<2?'h.1':''}"/>`}
+ if(mark>lo&&mark<hi)g+=`<line x1="${l}" x2="${w}" y1="${Y(mark)}" y2="${Y(mark)}" stroke="var(--red)" stroke-width="2" stroke-dasharray="6 5"/><text x="${w-2}" y="${Y(mark)-6}" text-anchor="end" style="fill:var(--red);font-weight:600">Warning ${mark} V</text>`;
+ el.innerHTML=`<svg role="img" aria-label="${col===1?'Voltage':'Temperature'} over time">${g}<line class="x" y1="${top}" y2="${H-b}" stroke="var(--ink)" visibility="hidden"/></svg><div class="tip" hidden></div>`;
+ const x=el.querySelector('.x'),tip=el.querySelector('.tip');
+ el.onpointermove=el.onpointerdown=e=>{const px=e.clientX-el.getBoundingClientRect().left,t=t0+(px-l)/(w-l-6)*span;let a=0,z=d.length-1;while(z-a>1){const m=a+z>>1;d[m][0]<t?a=m:z=m}const r=t-d[a][0]<d[z][0]-t?d[a]:d[z],q=X(r[0]);
+  x.setAttribute('x1',q);x.setAttribute('x2',q);x.setAttribute('visibility','visible');tip.hidden=false;tip.textContent=`${col===1?r[1].toFixed(2)+' V':r[3]+' °C'}, ${span>DAY?date(r[0])+' ':''}${clock(r[0])}`;tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,q-tip.offsetWidth/2))+'px'};
+ el.onpointerleave=()=>{x.setAttribute('visibility','hidden');tip.hidden=true}}
+function paintCharts(){
+ for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===range);
+ const d=view();plot($('p1'),d,1,cfg.low);plot($('p2'),d,3);
+ if(d.length<2){$('find').textContent='Voltage';$('findc').textContent='';return}
+ let m=d[0],x=d[0],c=0;d.forEach((r,i)=>{if(r[1]<m[1])m=r;if(r[1]>x[1])x=r;if(i&&r[1]>=cfg.chg)c+=Math.min(r[0]-d[i-1][0],STEP*2)});
+ $('find').textContent=`Lowest was ${m[1].toFixed(2)} V, ${range==='live'||range==='1'?'at '+clock(m[0]):'on '+date(m[0])}`;
+ $('findc').textContent=`Highest ${x[1].toFixed(2)} V. On charge for ${c?dur(c/36e5):'none'} of ${dur((d[d.length-1][0]-d[0][0])/36e5)}.${sample&&range!=='live'?' Sample data.':''}`}
+function paintDays(){
+ const D=new Map;rows.forEach((r,i)=>{const k=new Date(r[0]).setHours(0,0,0,0);let q=D.get(k);if(!q)D.set(k,q={lo:99,hi:0,c:0});q.lo=Math.min(q.lo,r[1]);q.hi=Math.max(q.hi,r[1]);if(i&&r[1]>=cfg.chg)q.c+=Math.min(r[0]-rows[i-1][0],STEP*2)});
+ const a=[...D].slice(-14).reverse();if(!a.length){$('days').innerHTML='<p class="cap">No history yet.</p>';return}
+ const lo=Math.min(...a.map(x=>x[1].lo)),hi=Math.max(...a.map(x=>x[1].hi)),s=hi-lo||1;
+ $('days').innerHTML=a.map(([k,q])=>`<div class="day"><b>${new Date(k).toLocaleDateString('en-AU',{weekday:'short',day:'numeric'})}</b><div class="rng"><span>${q.lo.toFixed(2)} to ${q.hi.toFixed(2)} V</span><i class="${q.lo<cfg.low?'low':''}" style="left:${(q.lo-lo)/s*100}%;width:${(q.hi-q.lo)/s*100}%"></i></div><em>${q.c?dur(q.c/36e5)+' charging':'No charge'}</em></div>`).join('')}
+const paint=()=>{paintNow();paintCharts();paintDays()};
+async function load(){rows=[];sample=false;try{rows=cfg.dev&&await idb('readonly',s=>s.get(cfg.dev))||[]}catch{}if(!rows.length&&!up()){rows=makeSample();sample=true}paint()}
+
+/* ---------- controls ---------- */
+const F=['chem','ah','amps','floor','low','chg'];
+function fill(){F.forEach(k=>$(k).value=cfg[k]);$('curve').innerHTML=cfg.curve.map((v,i)=>`<label>${100-i*10}%<input id="c${i}" type="number" step="0.01" inputmode="decimal" value="${v}"></label>`).join('')}
+F.forEach(k=>$(k).onchange=()=>{if(k==='chem'){cfg.chem=$(k).value;Object.assign(cfg,DEF[cfg.chem]);cfg.curve=[...CURVE[cfg.chem]];fill()}else{const n=parseFloat($(k).value);if(!(n>=0)||k==='ah'&&!n){fill();return}cfg[k]=n}save();paint()});
+$('curve').onchange=e=>{const i=+e.target.id.slice(1),n=parseFloat(e.target.value);if(n>5&&n<20&&(!i||n<=cfg.curve[i-1])&&(i===10||n>=cfg.curve[i+1])){cfg.curve[i]=n;save();paint()}else{e.target.value=cfg.curve[i];say('Each step must sit between the ones either side of it.')}};
+$('go').onclick=()=>up()?dev.gatt.disconnect():connect();$('any').onclick=()=>connect(true);
+$('full').onclick=async()=>{if(!up()||busy)return say('Connect to the monitor first.');busy=true;paintNow();try{const n=await sync(true);say(`Read ${n.toLocaleString()} readings.`);await send(7)}catch(e){say('History read failed: '+e.message)}busy=false;paint()};
+$('csv').onclick=()=>{if(sample)return say('Connect first. There is only sample data to save.');const p=n=>String(n).padStart(2,'0'),f=t=>{const d=new Date(t);return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['time,volts,monitor_percent,temp_c\n'+rows.map(r=>[f(r[0]),...r.slice(1)].join()).join('\n')],{type:'text/csv'}));a.download='ute-battery.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)};
+$('wipe').onclick=async()=>{const b=$('wipe');if(!b.dataset.s){b.dataset.s=1;b.textContent='Tap again to clear';setTimeout(()=>{delete b.dataset.s;b.textContent='Clear saved history'},4000);return}if(cfg.dev)try{await idb('readwrite',s=>s.delete(cfg.dev))}catch{}await load();say('Cleared from this phone. The monitor keeps its own copy.')};
+$('copy').onclick=()=>navigator.clipboard.writeText(logs.join('\n')).then(()=>say('Raw data copied.'),()=>say('Could not copy. Select the text below instead.'));
+$('diag').ontoggle=()=>{if(logs.length)$('log').textContent=logs.join('\n')};
+let rw=0;new ResizeObserver(()=>{const w=$('p1').clientWidth;if(w!==rw){rw=w;paintCharts()}}).observe($('p1'));
+if(location.hostname==="127.0.0.1")window.__t={enc,dec,hex,rows:()=>rows}; /* used by tests only */
+fill();load();
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
