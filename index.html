@@ -2,7 +2,7 @@
 <html lang="en-AU"><head><meta charset="utf-8">
 <title>Ute battery</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffd21a">
+<meta name="theme-color" content="#191b1a">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
 <style>
@@ -17,6 +17,16 @@ button.alt{background:var(--fill);color:var(--ink)}button:disabled{opacity:.5}
 input,select{font:16px Barlow,system-ui,sans-serif;min-height:44px;width:100%;padding:6px 10px;border:1px solid var(--soft);border-radius:6px;background:var(--bg);color:var(--ink)}
 section{padding:32px 0;border-top:1px solid var(--line)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* pinned bar */
+#pin{position:sticky;top:0;z-index:5;background:#191b1a;color:#fff;padding:8px 0 10px}
+#pin .bar{font-weight:600;line-height:1.3}#pint{display:flex;align-items:center;gap:6px}#pint svg{flex:none}
+#track{height:12px;margin-top:6px;border-radius:6px;background:#4a504d;overflow:hidden}
+#pinf{height:100%;width:0;border-radius:6px;background:#ffd21a;transition:width .6s}
+#pin.low #pinf{background:#ff6b5b}
+#pin.chg #pinf{background:repeating-linear-gradient(115deg,#35d06c 0 12px,#8cf0ae 12px 24px) 0 0/26.5px 100%;animation:run 1s linear infinite}
+#pin.old #pinf{animation:none}
+@keyframes run{to{background-position:26.5px 0}}
+@media(prefers-reduced-motion:reduce){#pinf{animation:none!important}}
 /* top */
 header{background:var(--hi);color:var(--on);padding:14px 0 24px}
 header button{background:var(--on);color:#fff}
@@ -52,6 +62,7 @@ label{font-size:15px;display:block}label input,label select{margin-top:4px}
 summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}pre{background:var(--fill);padding:12px;border-radius:6px;font-size:13px;overflow:auto;max-height:260px;white-space:pre-wrap;overflow-wrap:anywhere}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 </style></head><body>
+<div id="pin"><div class="in"><div class="bar"><span id="pint"><svg id="bolt" width="14" height="18" viewBox="0 0 14 18" aria-hidden="true" hidden><path d="M8 0 0 10h5l-1 8 9-11H7z" fill="#8cf0ae"/></svg><span id="pins">Not connected</span></span><span id="pinp"></span></div><div id="track" aria-hidden="true"><div id="pinf"></div></div></div></div>
 <header><div class="in">
  <div class="bar"><h1>Ute battery</h1><button id="go">Connect</button></div>
  <div class="hero"><div><div class="volt"><span id="v">–</span><small>V</small></div></div><div class="cell" aria-hidden="true"><div id="lvl" style="height:0"></div></div></div>
@@ -170,15 +181,22 @@ function toSoc(v){const c=cfg.curve;if(v>=c[0])return 100;for(let i=1;i<11;i++)i
 const up=()=>!!dev?.gatt?.connected&&!!ch;
 const dur=h=>h>=48?(h/24).toFixed(1)+' days':h>=1?Math.round(h)+' h':Math.round(h*60)+' min';
 const clock=t=>new Date(t).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}),date=t=>new Date(t).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
+/* level from the last rest, and when charging began: voltage on charge says nothing about % */
+function charge(){const a=rows.slice(-2200).concat(live);let since=0,i=a.length-1;
+ for(;i>=0&&(a[i][1]>=cfg.chg||since&&since-a[i][0]<10*MIN);i--)if(a[i][1]>=cfg.chg)since=a[i][0];
+ if(i<0)return{since,s:null};const e=a[i][0],v=[];for(;i>=0&&a[i][0]>e-20*MIN;i--)if(a[i][1]<cfg.chg)v.push(a[i][1]);v.sort((x,y)=>x-y);return{since,s:Math.round(toSoc(v[v.length>>1]))}}
+function pin(k,text,pct,w,on){$('pin').className=k+(on?'':' old');$('bolt').toggleAttribute('hidden',k!=='chg');$('pins').textContent=text;$('pinp').textContent=pct;$('pinf').style.width=w+'%'}
 function paintNow(){
  const on=up(),L=rows[rows.length-1],r=on&&now?now:L&&{t:L[0],v:L[1],soc:L[2],c:L[3]};
  $('go').textContent=busy?'Working…':on?'Disconnect':'Connect';$('go').disabled=busy&&!on;
- if(!r){$('v').textContent=$('soc').textContent=$('temp').textContent=$('left').textContent='–';$('lvl').style.height=0;$('state').textContent='Not connected';$('sub').textContent='';return}
- const ln=live.filter(x=>x[0]>r.t-10*MIN),near=(ln.length>120?ln:rows.filter(x=>x[0]>r.t-20*MIN).concat(ln)).map(x=>x[1]).sort((a,b)=>a-b),med=near.length?near[near.length>>1]:r.v;
- const chg=r.v>=cfg.chg,low=r.v<cfg.low,s=Math.round(toSoc(chg?r.v:med));
+ if(!r){$('v').textContent=$('soc').textContent=$('temp').textContent=$('left').textContent='–';$('lvl').style.height=0;$('state').textContent='Not connected';$('sub').textContent='';pin('','Not connected','',0,false);return}
+ const ln=live.filter(x=>x[0]>r.t-10*MIN),near=(ln.length>120?ln:rows.filter(x=>x[0]>r.t-20*MIN).concat(ln)).map(x=>x[1]).filter(v=>v<cfg.chg).sort((a,b)=>a-b),med=near.length?near[near.length>>1]:r.v;
+ const chg=r.v>=cfg.chg,low=r.v<cfg.low,q=chg?charge():null,s=chg?q.s??100:Math.round(toSoc(med));
  $('v').textContent=r.v.toFixed(2);$('temp').textContent=r.c+' °C';
- $('soc').textContent=chg?'On charge':'~'+s+'%';$('socl').textContent=chg?'% shows once it rests':'charge, estimated';$('lvl').style.height=s+'%';
+ $('soc').textContent=chg?'On charge':'~'+s+'%';$('socl').textContent=chg?(q.s===null?'% shows once it rests':`~${q.s}% before charging`):'charge, estimated';$('lvl').style.height=s+'%';
  const h=cfg.amps>0?cfg.ah*Math.max(0,s-cfg.floor)/100/cfg.amps:0;$('left').textContent=chg||!cfg.amps?'–':dur(h);$('leftl').textContent=`left at ${cfg.amps} A, to ${cfg.floor}%`;
+ const at=t=>(new Date(t).toDateString()===new Date().toDateString()?'':new Date(t).toLocaleDateString('en-AU',{weekday:'short'})+' ')+clock(t),pre=sample?'Sample: ':on?'':at(r.t)+': ',st=low?'Low battery':chg?'Charging':'Not charging';
+ pin(low?'low':chg?'chg':'',pre?pre+st.toLowerCase():chg?`Charging since ${at(q.since)}`:st,chg?(q.s===null?'':`from ~${q.s}%`):'~'+s+'%',s,on);
  $('state').textContent=low?`Low: below your ${cfg.low} V warning`:chg?'Charging':'Running on battery';
  $('sub').textContent=sample?'Sample data. Connect to see your battery.':on?`Live from the monitor, which says ${r.soc}%`:`Last reading ${date(r.t)}, ${clock(r.t)}`;
  if(low&&on&&!paintNow.w){navigator.vibrate?.([300,150,300]);paintNow.w=1}if(!low)paintNow.w=0}
